@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GridMorph — Decentralized Smart Energy Grid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --blue:#0EA5E9;--blue-dark:#0369A1;--blue-light:#BAE6FD;
+  --teal:#14B8A6;--green:#22C55E;--amber:#F59E0B;--red:#EF4444;
+  --slate:#1E293B;--slate2:#334155;--slate3:#64748B;--slate4:#94A3B8;
+  --bg:#F0F9FF;--white:#fff;--card:#fff;
+  --border:rgba(14,165,233,0.15);--radius:16px;--radius-sm:10px;
+  --shadow:0 4px 24px rgba(14,165,233,0.1);--shadow-lg:0 12px 48px rgba(14,165,233,0.18);
+  --font-head:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-body);background:var(--bg);color:var(--slate);min-height:100vh;overflow-x:hidden}
+button{cursor:pointer;font-family:var(--font-body)}
+input,select,textarea{font-family:var(--font-body)}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--blue-light);border-radius:4px}
+h1,h2,h3,h4{font-family:var(--font-head)}
+.grid-bg{background-image:linear-gradient(rgba(14,165,233,0.07) 1px,transparent 1px),linear-gradient(90deg,rgba(14,165,233,0.07) 1px,transparent 1px);background-size:40px 40px;}
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:14px 40px;display:flex;align-items:center;justify-content:space-between;transition:all .3s;}
+nav.scrolled{background:rgba(255,255,255,0.92);backdrop-filter:blur(16px);box-shadow:0 1px 0 var(--border)}
+.nav-logo{font-family:var(--font-head);font-size:22px;font-weight:800;color:var(--blue);letter-spacing:-0.5px}
+.nav-logo span{color:var(--slate)}
+.nav-links{display:flex;gap:4px}
+.nav-link{padding:8px 16px;border-radius:8px;font-size:14px;font-weight:500;color:var(--slate3);background:none;border:none;transition:all .2s;text-decoration:none;}
+.nav-link:hover,.nav-link.active{background:rgba(14,165,233,0.1);color:var(--blue)}
+.nav-actions{display:flex;gap:10px;align-items:center}
+.btn-ghost{padding:8px 18px;border-radius:8px;font-size:14px;font-weight:500;color:var(--slate3);background:none;border:1px solid transparent;transition:all .2s;}
+.btn-ghost:hover{border-color:var(--border);background:rgba(14,165,233,0.06)}
+.btn-primary{padding:9px 22px;border-radius:8px;font-size:14px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--blue),var(--teal));border:none;transition:all .2s;box-shadow:0 4px 14px rgba(14,165,233,0.35);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(14,165,233,0.45)}
+.btn-primary:active{transform:translateY(0)}
+.nav-user{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:50px;border:1px solid var(--border);background:rgba(255,255,255,0.8);}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--teal));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;}
+.page{display:none;min-height:100vh}
+.page.active{display:block}
+.hero{min-height:100vh;display:flex;align-items:center;padding:100px 40px 60px;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 60% 40%,rgba(14,165,233,0.12),transparent);}
+.hero-inner{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;position:relative;z-index:1}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:50px;background:rgba(14,165,233,0.1);border:1px solid rgba(14,165,233,0.2);font-size:13px;font-weight:500;color:var(--blue);margin-bottom:24px;}
+.hero-badge::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--blue);animation:pulse-dot 2s ease-in-out infinite}
+@keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+.hero h1{font-size:60px;font-weight:800;line-height:1.05;letter-spacing:-2px;margin-bottom:24px;color:var(--slate)}
+.hero h1 .accent{background:linear-gradient(135deg,var(--blue),var(--teal));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero-desc{font-size:18px;line-height:1.7;color:var(--slate3);margin-bottom:36px;font-weight:300}
+.hero-cta{display:flex;gap:14px;align-items:center;margin-bottom:48px;flex-wrap:wrap}
+.btn-outline{padding:12px 28px;border-radius:10px;font-size:15px;font-weight:500;color:var(--blue);background:rgba(14,165,233,0.06);border:1px solid rgba(14,165,233,0.25);transition:all .2s;}
+.btn-outline:hover{background:rgba(14,165,233,0.12);border-color:var(--blue)}
+.hero-btn-lg{padding:14px 32px;border-radius:10px;font-size:15px}
+.hero-stats{display:flex;gap:32px;flex-wrap:wrap}
+.hero-stat{text-align:left}
+.hero-stat-num{font-family:var(--font-head);font-size:28px;font-weight:800;color:var(--slate)}
+.hero-stat-label{font-size:13px;color:var(--slate4)}
+.dashboard-card{background:var(--white);border-radius:20px;box-shadow:var(--shadow-lg);padding:24px;border:1px solid var(--border);overflow:hidden;}
+.dashboard-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.dashboard-card-title{font-size:14px;font-weight:600;color:var(--slate2)}
+.mini-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.mini-kpi{background:var(--bg);border-radius:10px;padding:12px}
+.mini-kpi-label{font-size:11px;color:var(--slate3);margin-bottom:4px}
+.mini-kpi-value{font-size:18px;font-weight:700;font-family:var(--font-head);color:var(--slate)}
+.mini-kpi-value.blue{color:var(--blue)}.mini-kpi-value.teal{color:var(--teal)}.mini-kpi-value.green{color:var(--green)}
+.mini-bars{display:flex;align-items:flex-end;gap:3px;height:72px}
+.status-badge{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--green);padding:4px 10px;background:rgba(34,197,94,0.1);border-radius:50px;margin-top:12px}
+.status-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse-dot 2s ease-in-out infinite}
+.section{padding:80px 40px;max-width:1200px;margin:0 auto}
+.section-label{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--blue);margin-bottom:16px;}
+.section-title{font-size:42px;font-weight:800;letter-spacing:-1px;color:var(--slate);margin-bottom:16px}
+.section-sub{font-size:16px;color:var(--slate3);max-width:520px;line-height:1.7;margin-bottom:60px;font-weight:300}
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.feature-card{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:28px;transition:all .3s;position:relative;overflow:hidden;}
+.feature-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--blue),var(--teal));transform:scaleX(0);transition:transform .3s;transform-origin:left;}
+.feature-card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.feature-card:hover::after{transform:scaleX(1)}
+.feature-icon{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,rgba(14,165,233,0.1),rgba(20,184,166,0.1));display:flex;align-items:center;justify-content:center;margin-bottom:16px;font-size:22px;}
+.feature-title{font-size:16px;font-weight:700;color:var(--slate);margin-bottom:8px}
+.feature-desc{font-size:14px;color:var(--slate3);line-height:1.6}
+.stats-section{background:linear-gradient(135deg,var(--slate),var(--slate2));padding:80px 40px;margin:0 0 80px;}
+.stats-inner{max-width:1200px;margin:0 auto}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:40px}
+.stat-item{text-align:center}
+.stat-num{font-family:var(--font-head);font-size:52px;font-weight:800;color:#fff;line-height:1}
+.stat-num .unit{font-size:28px}
+.stat-label{font-size:14px;color:rgba(255,255,255,0.6);margin-top:8px}
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:100px 20px 40px;}
+.auth-card{background:var(--white);border-radius:24px;border:1px solid var(--border);padding:48px;width:100%;max-width:440px;box-shadow:var(--shadow-lg);}
+.auth-title{font-size:28px;font-weight:800;color:var(--slate);margin-bottom:8px}
+.auth-sub{font-size:14px;color:var(--slate3);margin-bottom:32px}
+.form-group{margin-bottom:18px}
+.form-label{font-size:13px;font-weight:600;color:var(--slate2);margin-bottom:6px;display:block}
+.form-input{width:100%;padding:12px 16px;border-radius:10px;border:1px solid var(--border);font-size:14px;color:var(--slate);background:var(--white);transition:border .2s;outline:none;}
+.form-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(14,165,233,0.1)}
+.form-input::placeholder{color:var(--slate4)}
+.btn-full{width:100%;padding:14px;border-radius:10px;font-size:15px;font-weight:600}
+.auth-footer{text-align:center;margin-top:20px;font-size:14px;color:var(--slate3)}
+.auth-link{color:var(--blue);text-decoration:none;font-weight:500}
+.auth-link:hover{text-decoration:underline}
+.error-msg{padding:12px 16px;border-radius:8px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);color:var(--red);font-size:13px;margin-bottom:16px;display:none;}
+.sidebar{background:var(--slate);position:fixed;left:0;top:0;bottom:0;width:220px;padding:80px 16px 24px;z-index:100;}
+.sidebar-logo{font-family:var(--font-head);font-size:18px;font-weight:800;color:#fff;padding:0 12px;margin-bottom:32px;letter-spacing:-.5px;}
+.sidebar-logo span{color:var(--blue)}
+.sidebar-section{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,0.3);padding:0 12px;margin:20px 0 8px}
+.sidebar-link{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;font-size:13px;font-weight:500;color:rgba(255,255,255,0.6);cursor:pointer;transition:all .2s;border:none;background:none;width:100%;text-align:left;text-decoration:none;}
+.sidebar-link:hover{background:rgba(255,255,255,0.08);color:#fff}
+.sidebar-link.active{background:rgba(14,165,233,0.2);color:var(--blue)}
+.sidebar-link .icon{width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.sidebar-bottom{position:absolute;bottom:24px;left:16px;right:16px}
+.sidebar-user{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.06);}
+.sidebar-user-name{font-size:13px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-user-email{font-size:11px;color:rgba(255,255,255,0.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.main-content{margin-left:220px;padding:80px 36px 40px}
+.page-header{margin-bottom:32px;display:flex;justify-content:space-between;align-items:flex-start}
+.page-title{font-size:28px;font-weight:800;color:var(--slate);letter-spacing:-.5px}
+.page-sub{font-size:14px;color:var(--slate3);margin-top:4px}
+.header-actions{display:flex;gap:12px;align-items:center}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:28px}
+.kpi-card{background:var(--white);border-radius:var(--radius-sm);border:1px solid var(--border);padding:20px;display:flex;align-items:center;gap:16px;transition:all .2s;}
+.kpi-card:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+.kpi-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.kpi-icon.blue{background:rgba(14,165,233,0.1)}.kpi-icon.teal{background:rgba(20,184,166,0.1)}.kpi-icon.green{background:rgba(34,197,94,0.1)}.kpi-icon.amber{background:rgba(245,158,11,0.1)}
+.kpi-label{font-size:12px;color:var(--slate3);margin-bottom:4px}
+.kpi-value{font-size:22px;font-weight:800;font-family:var(--font-head);color:var(--slate)}
+.kpi-change{font-size:12px;margin-top:2px;display:flex;align-items:center;gap:3px}
+.kpi-change.up{color:var(--green)}.kpi-change.down{color:var(--red)}
+.chart-card{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:24px;}
+.chart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.chart-title{font-size:16px;font-weight:700;color:var(--slate)}
+.chart-sub{font-size:12px;color:var(--slate4);margin-top:2px}
+.time-tabs{display:flex;gap:4px;background:var(--bg);border-radius:8px;padding:3px}
+.time-tab{padding:5px 12px;border-radius:6px;font-size:12px;font-weight:500;color:var(--slate3);border:none;background:none;cursor:pointer;transition:all .2s;}
+.time-tab.active{background:var(--white);color:var(--blue);box-shadow:0 1px 4px rgba(0,0,0,0.08)}
+.table-card{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden}
+.table-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+table{width:100%;border-collapse:collapse}
+thead th{padding:12px 16px;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--slate3);background:var(--bg);border-bottom:1px solid var(--border);text-align:left;}
+tbody td{padding:14px 16px;font-size:13px;color:var(--slate2);border-bottom:1px solid rgba(14,165,233,0.06)}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:rgba(14,165,233,0.03)}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:50px;font-size:11px;font-weight:600}
+.badge.green{background:rgba(34,197,94,0.1);color:#15803D}.badge.blue{background:rgba(14,165,233,0.1);color:var(--blue-dark)}.badge.amber{background:rgba(245,158,11,0.1);color:#92400E}.badge.red{background:rgba(239,68,68,0.1);color:#991B1B}.badge.teal{background:rgba(20,184,166,0.1);color:#0F766E}.badge.slate{background:rgba(100,116,139,0.1);color:var(--slate3)}
+.market-rate-banner{background:linear-gradient(135deg,var(--blue),var(--teal));border-radius:var(--radius);padding:24px 28px;display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;color:#fff;}
+.rate-value{font-family:var(--font-head);font-size:36px;font-weight:800;line-height:1}
+.rate-label{font-size:13px;opacity:.8;margin-bottom:4px}
+.rate-change{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600;margin-top:6px}
+.market-stats{display:flex;gap:32px}
+.market-stat{text-align:right}
+.market-stat-label{font-size:12px;opacity:.7}
+.market-stat-value{font-size:22px;font-weight:700;font-family:var(--font-head)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .2s;}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--white);border-radius:20px;padding:32px;width:100%;max-width:480px;transform:translateY(20px);transition:transform .2s;box-shadow:var(--shadow-lg);}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.modal-title{font-size:20px;font-weight:800;color:var(--slate)}
+.modal-close{width:32px;height:32px;border-radius:8px;background:var(--bg);border:none;font-size:18px;color:var(--slate3);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;}
+.modal-close:hover{background:rgba(239,68,68,0.1);color:var(--red)}
+.detail-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+.detail-row:last-child{border-bottom:none}
+.detail-label{color:var(--slate3)}.detail-value{font-weight:600;color:var(--slate)}
+.detail-total .detail-label,.detail-total .detail-value{font-weight:700;font-size:15px}
+.detail-total .detail-value{color:var(--blue)}
+.notif-dot{position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:var(--red);border:2px solid var(--white);}
+.notif-panel{position:absolute;right:0;top:52px;width:340px;background:var(--white);border-radius:16px;border:1px solid var(--border);box-shadow:var(--shadow-lg);z-index:500;overflow:hidden;opacity:0;pointer-events:none;transform:translateY(-8px);transition:all .2s;}
+.notif-panel.open{opacity:1;pointer-events:all;transform:translateY(0)}
+.notif-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.notif-item{padding:14px 20px;border-bottom:1px solid rgba(14,165,233,0.06);cursor:pointer;transition:background .15s;}
+.notif-item:hover{background:var(--bg)}
+.notif-item.unread{background:rgba(14,165,233,0.04)}
+.notif-title{font-size:13px;font-weight:600;color:var(--slate)}
+.notif-msg{font-size:12px;color:var(--slate3);margin-top:2px;line-height:1.4}
+.notif-time{font-size:11px;color:var(--slate4);margin-top:4px}
+.contract-card{background:var(--white);border-radius:12px;border:1px solid var(--border);padding:18px;transition:all .2s;}
+.contract-card:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+.contract-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.contract-name{font-size:14px;font-weight:700;color:var(--slate)}
+.contract-desc{font-size:12px;color:var(--slate3);margin-bottom:12px;line-height:1.5}
+.contract-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--slate4)}
+.erp-card{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:24px;margin-bottom:20px}
+.erp-system{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.erp-system-info{display:flex;align-items:center;gap:14px}
+.erp-logo{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#1a73e8,#0d47a1);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;letter-spacing:-.5px;}
+.erp-name{font-size:15px;font-weight:700;color:var(--slate)}
+.erp-instance{font-size:12px;color:var(--slate3)}
+.erp-table tr td:first-child{color:var(--slate3);font-size:12px;font-weight:500;width:140px}
+.erp-table tr td:last-child{font-size:13px;font-weight:600;color:var(--slate)}
+.erp-table tr td{padding:6px 0;border:none}
+.sync-log{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;background:var(--bg);margin-bottom:6px;font-size:12px}
+.sync-log-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.org-members-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-top:20px}
+.member-card{background:var(--white);border-radius:12px;border:1px solid var(--border);padding:16px;text-align:center;transition:all .2s;}
+.member-card:hover{box-shadow:var(--shadow)}
+.member-avatar{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--teal));display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:#fff;margin:0 auto 10px;}
+.member-name{font-size:14px;font-weight:700;color:var(--slate);margin-bottom:4px}
+.hash{font-family:monospace;font-size:11px;color:var(--slate3);background:var(--bg);padding:2px 6px;border-radius:4px}
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px;max-width:340px}
+.toast{background:var(--slate);color:#fff;border-radius:12px;padding:14px 18px;font-size:13px;display:flex;align-items:flex-start;gap:10px;transform:translateX(120%);transition:transform .3s ease;box-shadow:0 8px 32px rgba(0,0,0,.25);}
+.toast.show{transform:translateX(0)}
+.toast.success .toast-icon::before{content:'✓';color:var(--green)}
+.toast.error .toast-icon::before{content:'✕';color:var(--red)}
+.toast.info .toast-icon::before{content:'ℹ';color:var(--blue)}
+.toast-title{font-weight:600;margin-bottom:2px}
+.toast-msg{font-size:12px;opacity:.7}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.wallet-chip{display:flex;align-items:center;gap:12px;background:var(--white);border:1px solid var(--border);border-radius:10px;padding:10px 16px;}
+.wallet-label{font-size:11px;color:var(--slate3);margin-bottom:2px}
+.wallet-value{font-size:15px;font-weight:700;color:var(--slate);font-family:var(--font-head)}
+@media(max-width:900px){.features-grid{grid-template-columns:1fr 1fr}.kpi-grid{grid-template-columns:repeat(2,1fr)}.stats-grid{grid-template-columns:repeat(2,2fr)}.hero-inner{grid-template-columns:1fr}.dashboard-card.hero-card{display:none}}
+.chart-legend{display:flex;gap:16px;font-size:12px;color:var(--slate3)}
+.chart-legend-item{display:flex;align-items:center;gap:6px}
+.chart-legend-dot{width:10px;height:10px;border-radius:2px}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.fade-up{animation:fadeInUp .5s ease forwards}
+.fade-up-2{animation:fadeInUp .5s .1s ease forwards;opacity:0}
+.fade-up-3{animation:fadeInUp .5s .2s ease forwards;opacity:0}
+.fade-up-4{animation:fadeInUp .5s .3s ease forwards;opacity:0}
+.input-group{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.progress-bar{height:6px;border-radius:3px;background:var(--bg);overflow:hidden;margin-top:8px}
+.progress-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--blue),var(--teal));transition:width .6s ease}
+.empty-state{text-align:center;padding:48px 20px;color:var(--slate3)}
+.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.btn-seed{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;background:rgba(14,165,233,0.08);color:var(--blue);border:1px solid rgba(14,165,233,0.2);transition:all .2s;}
+.btn-seed:hover{background:rgba(14,165,233,0.15)}
+.tab-nav{display:flex;gap:2px;background:var(--bg);border-radius:10px;padding:3px;margin-bottom:24px;width:fit-content}
+.tab-btn{padding:8px 20px;border-radius:8px;font-size:13px;font-weight:500;color:var(--slate3);border:none;background:none;cursor:pointer;transition:all .2s;}
+.tab-btn.active{background:var(--white);color:var(--blue);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+</style>
+</head>
+<body class="grid-bg">
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- BUY MODAL -->
+<div class="modal-overlay" id="buyModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Confirm Purchase</div>
+      <button class="modal-close" onclick="closeBuyModal()">✕</button>
+    </div>
+    <div id="buyDetails" style="background:var(--bg);border-radius:10px;padding:16px;margin-bottom:20px"></div>
+    <div style="font-size:12px;color:var(--slate3);margin-bottom:20px;line-height:1.6">Settlement happens on-chain via the GridMorph escrow contract. Carbon credits are automatically issued for renewable energy purchases.</div>
+    <div style="display:flex;gap:12px">
+      <button class="btn-outline" style="flex:1;padding:12px" onclick="closeBuyModal()">Cancel</button>
+      <button class="btn-primary btn-full" id="buyConfirmBtn" onclick="confirmBuy()">Complete Purchase</button>
+    </div>
+  </div>
+</div>
+
+<!-- SELL MODAL -->
+<div class="modal-overlay" id="sellModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Sell Energy</div>
+      <button class="modal-close" onclick="document.getElementById('sellModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="form-group"><label class="form-label">Amount (kWh)</label><input class="form-input" type="number" id="sellAmount" value="50" min="1"/></div>
+    <div class="form-group"><label class="form-label">Price per kWh ($)</label><input class="form-input" type="number" id="sellPrice" value="0.12" min="0.01" step="0.01"/></div>
+    <div class="input-group" style="margin-bottom:18px">
+      <div><label class="form-label">Energy Type</label><select class="form-input" id="sellType"><option value="solar">Solar</option><option value="wind">Wind</option><option value="hydro">Hydro</option><option value="mixed">Mixed</option><option value="grid">Grid</option></select></div>
+      <div><label class="form-label">Renewable</label><select class="form-input" id="sellRenewable"><option value="yes">Yes</option><option value="no">No</option></select></div>
+    </div>
+    <div style="background:rgba(14,165,233,0.06);border-radius:10px;padding:14px;margin-bottom:20px;display:flex;justify-content:space-between"><span style="font-size:13px;color:var(--slate3)">Total Value</span><span style="font-size:18px;font-weight:700;color:var(--blue);font-family:var(--font-head)" id="sellTotal">$6.00</span></div>
+    <div style="display:flex;gap:12px">
+      <button class="btn-outline" style="flex:1;padding:12px" onclick="document.getElementById('sellModal').classList.remove('open')">Cancel</button>
+      <button class="btn-primary btn-full" onclick="submitSell()">Create Listing</button>
+    </div>
+  </div>
+</div>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <div class="nav-logo">Grid<span>Morph</span></div>
+  <div class="nav-links" id="navLinks">
+    <a class="nav-link active" href="#" onclick="showPage('home',this)">Home</a>
+    <a class="nav-link" href="#" id="navDashboard" onclick="requireAuth('dashboard',this)" style="display:none">Dashboard</a>
+    <a class="nav-link" href="#" id="navTrading" onclick="requireAuth('trading',this)" style="display:none">Trading</a>
+    <a class="nav-link" href="#" id="navOrg" onclick="requireAuth('organization',this)" style="display:none">Organization</a>
+    <a class="nav-link" href="#" id="navERP" onclick="requireAuth('erp',this)" style="display:none">ERP & SAP</a>
+  </div>
+  <div class="nav-actions" id="navActions">
+    <button class="btn-ghost" onclick="showPage('login',null)">Sign In</button>
+    <button class="btn-primary" onclick="showPage('register',null)">Get Started</button>
+  </div>
+  <div id="navUserArea" style="display:none">
+    <div class="nav-user">
+      <div class="avatar" id="navAvatar">U</div>
+      <span style="font-size:13px;font-weight:500;color:var(--slate)" id="navUserName">User</span>
+      <button style="background:none;border:none;font-size:12px;color:var(--slate3);cursor:pointer;padding:2px 4px" onclick="logout()">Sign out</button>
+    </div>
+  </div>
+</nav>
+
+<!-- HOME PAGE -->
+<div class="page active" id="page-home">
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-badge fade-up">🌍 Revolutionizing Energy Distribution</div>
+        <h1 class="fade-up-2">The <span class="accent" id="heroWord">Decentralized</span><br/>Solution for<br/>Energy Management</h1>
+        <p class="hero-desc fade-up-3">Leverage blockchain, IoT, and AI to optimize energy distribution, enable peer-to-peer trading, and create a sustainable energy ecosystem.</p>
+        <div class="hero-cta fade-up-4">
+          <button class="btn-primary hero-btn-lg" onclick="showPage('register',null)">Get Started →</button>
+          <button class="btn-outline hero-btn-lg" onclick="showPage('login',null)">Live Dashboard ↗</button>
+        </div>
+        <div class="hero-stats fade-up-4">
+          <div class="hero-stat"><div class="hero-stat-num">5K+</div><div class="hero-stat-label">Active Users</div></div>
+          <div class="hero-stat"><div class="hero-stat-num">2.4M</div><div class="hero-stat-label">kWh Traded</div></div>
+          <div class="hero-stat"><div class="hero-stat-num">99.9%</div><div class="hero-stat-label">Uptime</div></div>
+        </div>
+      </div>
+      <div class="dashboard-card hero-card fade-up-3">
+        <div class="dashboard-card-header"><div class="dashboard-card-title">⚡ Live Energy Dashboard</div><div class="status-badge">Grid Online</div></div>
+        <div class="mini-kpis">
+          <div class="mini-kpi"><div class="mini-kpi-label">Consumption</div><div class="mini-kpi-value blue">12.4 kWh</div></div>
+          <div class="mini-kpi"><div class="mini-kpi-label">Production</div><div class="mini-kpi-value teal">8.7 kWh</div></div>
+          <div class="mini-kpi"><div class="mini-kpi-label">Savings</div><div class="mini-kpi-value green">+24%</div></div>
+        </div>
+        <div class="mini-bars" id="heroBars"></div>
+        <div style="margin-top:12px;font-size:11px;color:var(--slate4)">Live P2P trades • 3 active smart contracts • Carbon offset: 18.4 kg CO₂</div>
+      </div>
+    </div>
+  </section>
+  <div style="background:var(--white);padding:80px 0">
+    <div class="section" style="padding-top:0;padding-bottom:0">
+      <div class="section-label">Platform Features</div>
+      <h2 class="section-title">Everything you need<br/>to manage energy</h2>
+      <p class="section-sub">A complete suite of tools powered by blockchain, AI and IoT to revolutionize how you generate, trade and consume energy.</p>
+      <div class="features-grid">
+        <div class="feature-card"><div class="feature-icon">🔗</div><div class="feature-title">Blockchain-Powered Trading</div><div class="feature-desc">Secure, transparent, and immutable ledger for all energy transactions via Ethereum smart contracts.</div></div>
+        <div class="feature-card"><div class="feature-icon">🤖</div><div class="feature-title">AI-Driven Optimization</div><div class="feature-desc">ML algorithms forecast energy needs and optimize distribution pathways, reducing waste by up to 40%.</div></div>
+        <div class="feature-card"><div class="feature-icon">📡</div><div class="feature-title">IoT Energy Monitoring</div><div class="feature-desc">Real-time tracking of consumption, production, and grid health via distributed smart meter network.</div></div>
+        <div class="feature-card"><div class="feature-icon">💱</div><div class="feature-title">P2P Energy Market</div><div class="feature-desc">Buy and sell energy directly with neighbors. Dynamic pricing adjusts in real time based on supply and demand.</div></div>
+        <div class="feature-card"><div class="feature-icon">🌿</div><div class="feature-title">Carbon Credit Rewards</div><div class="feature-desc">Earn verifiable carbon credits for every kWh of renewable energy you produce or purchase, tradeable on-chain.</div></div>
+        <div class="feature-card"><div class="feature-icon">🛡️</div><div class="feature-title">Self-Healing Microgrids</div><div class="feature-desc">Automated real-time redistribution prevents blackouts. Detects faults and reroutes power within milliseconds.</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="stats-section">
+    <div class="stats-inner">
+      <div style="text-align:center;margin-bottom:48px"><div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.5);margin-bottom:12px">Impact Numbers</div><h2 style="font-size:38px;font-weight:800;color:#fff;letter-spacing:-.5px">GridMorph by the numbers</h2></div>
+      <div class="stats-grid">
+        <div class="stat-item"><div class="stat-num">2.4<span class="unit">M</span></div><div class="stat-label">kWh Traded Globally</div></div>
+        <div class="stat-item"><div class="stat-num">847<span class="unit">K</span></div><div class="stat-label">kg CO₂ Offset</div></div>
+        <div class="stat-item"><div class="stat-num">$3.2<span class="unit">M</span></div><div class="stat-label">User Savings</div></div>
+        <div class="stat-item"><div class="stat-num">99.9<span class="unit">%</span></div><div class="stat-label">Grid Uptime</div></div>
+      </div>
+    </div>
+  </div>
+  <div style="padding:80px 0;background:var(--white)">
+    <div class="section" style="padding-top:0;padding-bottom:0">
+      <div class="section-label">How it works</div>
+      <h2 class="section-title">Start trading in 3 steps</h2>
+      <div class="grid-3" style="margin-top:48px">
+        <div style="text-align:center;padding:24px"><div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--teal));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#fff;font-family:var(--font-head);margin:0 auto 20px">1</div><div style="font-size:17px;font-weight:700;color:var(--slate);margin-bottom:10px">Register & Connect</div><div style="font-size:14px;color:var(--slate3);line-height:1.6">Create your account and connect your smart meters and energy sources to the GridMorph network.</div></div>
+        <div style="text-align:center;padding:24px"><div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--green));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#fff;font-family:var(--font-head);margin:0 auto 20px">2</div><div style="font-size:17px;font-weight:700;color:var(--slate);margin-bottom:10px">Set Smart Contracts</div><div style="font-size:14px;color:var(--slate3);line-height:1.6">Define automated rules — auto-buy renewable when rates drop, or sell surplus when prices peak.</div></div>
+        <div style="text-align:center;padding:24px"><div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--amber));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#fff;font-family:var(--font-head);margin:0 auto 20px">3</div><div style="font-size:17px;font-weight:700;color:var(--slate);margin-bottom:10px">Trade & Earn</div><div style="font-size:14px;color:var(--slate3);line-height:1.6">Buy and sell energy on the open marketplace. Earn carbon credits and reduce your electricity bills.</div></div>
+      </div>
+      <div style="text-align:center;margin-top:48px"><button class="btn-primary" style="padding:14px 40px;font-size:16px" onclick="showPage('register',null)">Start For Free →</button></div>
+    </div>
+  </div>
+  <footer style="background:var(--slate);padding:48px 40px;color:rgba(255,255,255,0.6);font-size:13px;text-align:center">
+    <div style="font-family:var(--font-head);font-size:24px;font-weight:800;color:#fff;margin-bottom:8px">GridMorph</div>
+    <div style="margin-bottom:20px">Decentralized Smart Energy Grid — Blockchain × AI × IoT</div>
+    <div style="font-size:12px;opacity:.4">© 2025 GridMorph Team · MIT License</div>
+  </footer>
+</div>
+
+<!-- LOGIN PAGE -->np
+<div class="page" id="page-login">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div style="text-align:center;margin-bottom:28px"><div style="font-family:var(--font-head);font-size:28px;font-weight:800;color:var(--blue)">Grid<span style="color:var(--slate)">Morph</span></div></div>
+      <div class="auth-title">Welcome back</div>
+      <div class="auth-sub">Sign in to your energy dashboard</div>
+      <div class="error-msg" id="loginError"></div>
+      <div class="form-group"><label class="form-label">Email Address</label><input class="form-input" type="email" id="loginEmail" placeholder="you@example.com" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+      <div class="form-group"><label class="form-label">Password</label><input class="form-input" type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+      <div style="margin-bottom:20px;font-size:12px;color:var(--blue);text-align:right;cursor:pointer">Forgot password?</div>
+      <button class="btn-primary btn-full" onclick="doLogin()">Sign In</button>
+      <div class="auth-footer">Don't have an account? <a class="auth-link" href="#" onclick="showPage('register',null)">Create one →</a></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- REGISTER PAGE -->
+<div class="page" id="page-register">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div style="text-align:center;margin-bottom:28px"><div style="font-family:var(--font-head);font-size:28px;font-weight:800;color:var(--blue)">Grid<span style="color:var(--slate)">Morph</span></div></div>
+      <div class="auth-title">Create account</div>
+      <div class="auth-sub">Join the decentralized energy revolution</div>
+      <div class="error-msg" id="registerError"></div>
+      <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" type="text" id="regName" placeholder="Aditya Singh"/></div>
+      <div class="form-group"><label class="form-label">Email Address</label><input class="form-input" type="email" id="regEmail" placeholder="aditya@example.com"/></div>
+      <div class="form-group"><label class="form-label">Password</label><input class="form-input" type="password" id="regPassword" placeholder="Min. 6 characters"/></div>
+      <button class="btn-primary btn-full" onclick="doRegister()">Create Account</button>
+      <div class="auth-footer">Already have an account? <a class="auth-link" href="#" onclick="showPage('login',null)">Sign in →</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD PAGE -->
+<div class="page" id="page-dashboard">
+  <div style="display:flex">
+    <div class="sidebar">
+      <div class="sidebar-logo">Grid<span>Morph</span></div>
+      <div class="sidebar-section">Main</div>
+      <button class="sidebar-link active" onclick="showPage('dashboard',null)"><span class="icon">📊</span>Overview</button>
+      <button class="sidebar-link" onclick="showPage('trading',null)"><span class="icon">⚡</span>Trading</button>
+      <button class="sidebar-link" onclick="showPage('organization',null)"><span class="icon">🏢</span>Organization</button>
+      <button class="sidebar-link" onclick="showPage('erp',null)"><span class="icon">🔌</span>ERP & SAP</button>
+      <div class="sidebar-section">System</div>
+      <button class="sidebar-link" onclick="toast('Analytics coming soon','info')"><span class="icon">📈</span>Analytics</button>
+      <button class="sidebar-link" onclick="toast('Smart Contracts module coming soon','info')"><span class="icon">📜</span>Smart Contracts</button>
+      <button class="sidebar-link" onclick="toast('Settings coming soon','info')"><span class="icon">⚙️</span>Settings</button>
+      <div class="sidebar-bottom">
+        <div class="sidebar-user">
+          <div class="avatar" id="sidebarAvatar" style="width:28px;height:28px;font-size:11px">U</div>
+          <div style="flex:1;overflow:hidden"><div class="sidebar-user-name" id="sidebarName">User</div><div class="sidebar-user-email" id="sidebarEmail">user@example.com</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="main-content" style="flex:1">
+      <div class="page-header">
+        <div><div class="page-title">My Energy Dashboard</div><div class="page-sub">Monitor and manage your energy consumption</div></div>
+        <div class="header-actions">
+          <div style="position:relative">
+            <button class="btn-ghost" style="position:relative" onclick="toggleNotifs()">🔔<span class="notif-dot" id="notifDot"></span></button>
+            <div class="notif-panel" id="notifPanel">
+              <div class="notif-header"><strong style="font-size:14px;color:var(--slate)">Notifications</strong><button class="btn-ghost" style="font-size:12px;padding:4px 10px" onclick="markAllRead()">Mark all read</button></div>
+              <div id="notifList" style="max-height:300px;overflow-y:auto"></div>
+            </div>
+          </div>
+          <div class="wallet-chip">
+            <div><div class="wallet-label">Balance</div><div class="wallet-value" id="dashWalletKwh">— kWh</div></div>
+            <button class="btn-primary" style="padding:6px 14px;font-size:12px" onclick="showPage('trading',null)">💱 Trade</button>
+          </div>
+          <button class="btn-seed" onclick="seedData()">🌱 Seed Demo Data</button>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-icon blue">⚡</div><div><div class="kpi-label">Daily Usage</div><div class="kpi-value" id="kpiUsage">0 kWh</div><div class="kpi-change up">▲ Live</div></div></div>
+        <div class="kpi-card"><div class="kpi-icon amber">⏱️</div><div><div class="kpi-label">Peak Hours</div><div class="kpi-value" id="kpiPeak">0 hrs</div><div class="kpi-change" style="color:var(--slate3)">Today</div></div></div>
+        <div class="kpi-card"><div class="kpi-icon teal">📊</div><div><div class="kpi-label">Efficiency</div><div class="kpi-value" id="kpiEff">0%</div><div class="progress-bar" style="width:100px"><div class="progress-fill" id="kpiEffBar" style="width:0%"></div></div></div></div>
+        <div class="kpi-card"><div class="kpi-icon green">🌿</div><div><div class="kpi-label">Carbon Offset</div><div class="kpi-value" id="kpiCarbon">0 kg</div><div class="kpi-change up">CO₂ saved</div></div></div>
+      </div>
+      <div class="chart-card" style="margin-bottom:24px">
+        <div class="chart-header">
+          <div><div class="chart-title">Energy Monitor</div><div class="chart-sub" id="chartSummary">Consumption vs Production — last 24 hours</div></div>
+          <div style="display:flex;gap:12px;align-items:center">
+            <div class="chart-legend"><div class="chart-legend-item"><div class="chart-legend-dot" style="background:var(--blue)"></div>Consumed</div><div class="chart-legend-item"><div class="chart-legend-dot" style="background:var(--teal)"></div>Produced</div></div>
+            <div class="time-tabs"><button class="time-tab active" onclick="setTimeRange(0,this)">Day</button><button class="time-tab" onclick="setTimeRange(1,this)">Week</button><button class="time-tab" onclick="setTimeRange(2,this)">Month</button></div>
+          </div>
+        </div>
+        <div style="position:relative;height:220px"><canvas id="energyChart" role="img" aria-label="Energy chart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Smart Contract Activity</div><button class="btn-seed" onclick="toast('Full contract details coming soon','info')">View All</button></div>
+        <div id="activityCards" class="grid-3"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TRADING PAGE -->
+<div class="page" id="page-trading">
+  <div style="display:flex">
+    <div class="sidebar">
+      <div class="sidebar-logo">Grid<span>Morph</span></div>
+      <div class="sidebar-section">Main</div>
+      <button class="sidebar-link" onclick="showPage('dashboard',null)"><span class="icon">📊</span>Overview</button>
+      <button class="sidebar-link active" onclick="showPage('trading',null)"><span class="icon">⚡</span>Trading</button>
+      <button class="sidebar-link" onclick="showPage('organization',null)"><span class="icon">🏢</span>Organization</button>
+      <button class="sidebar-link" onclick="showPage('erp',null)"><span class="icon">🔌</span>ERP & SAP</button>
+      <div class="sidebar-section">System</div>
+      <button class="sidebar-link" onclick="toast('Analytics coming soon','info')"><span class="icon">📈</span>Analytics</button>
+      <button class="sidebar-link" onclick="toast('Smart Contracts module coming soon','info')"><span class="icon">📜</span>Smart Contracts</button>
+      <button class="sidebar-link" onclick="toast('Settings coming soon','info')"><span class="icon">⚙️</span>Settings</button>
+      <div class="sidebar-bottom">
+        <div class="sidebar-user">
+          <div class="avatar" id="sidebarAvatar2" style="width:28px;height:28px;font-size:11px">U</div>
+          <div style="flex:1;overflow:hidden"><div class="sidebar-user-name" id="sidebarName2">User</div><div class="sidebar-user-email" id="sidebarEmail2">user@example.com</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="main-content" style="flex:1">
+      <div class="page-header">
+        <div><div class="page-title">Energy Trading Platform</div><div class="page-sub">Buy and sell energy directly with other users</div></div>
+        <div class="header-actions">
+          <div class="wallet-chip"><div><div class="wallet-label">Wallet Balance</div><div class="wallet-value" id="tradeWalletUsd">$0.00</div></div><button class="btn-primary" style="padding:6px 14px;font-size:12px" onclick="toast('Wallet funding coming soon','info')">+ Add Funds</button></div>
+        </div>
+      </div>
+      <div class="market-rate-banner">
+        <div><div class="rate-label">Current Market Rate</div><div class="rate-value" id="mktRate">$0.12<span style="font-size:16px;font-weight:400;opacity:.7">/kWh</span></div><div class="rate-change up" id="mktChange">▲ +0.0%</div></div>
+        <div class="market-stats">
+          <div class="market-stat"><div class="market-stat-label">Available to Trade</div><div class="market-stat-value" id="tradeKwh">0 kWh</div></div>
+          <div class="market-stat"><div class="market-stat-label">Active Trades</div><div class="market-stat-value" id="tradeActive">0</div></div>
+          <div class="market-stat"><div class="market-stat-label">Total Transactions</div><div class="market-stat-value" id="tradeTxCount">0</div></div>
+        </div>
+      </div>
+      <div class="chart-card" style="margin-bottom:24px">
+        <div class="chart-header"><div class="chart-title">Market Rate · Last 7 Days</div></div>
+        <div style="position:relative;height:180px"><canvas id="marketChart" role="img" aria-label="Market rate chart"></canvas></div>
+      </div>
+      <div class="table-card" style="margin-bottom:24px">
+        <div class="table-header">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span style="font-size:16px;font-weight:700;color:var(--slate)">P2P Marketplace</span>
+            <div class="time-tabs"><button class="time-tab active" id="filterAll" onclick="filterListings('all',this)">All</button><button class="time-tab" id="filterSolar" onclick="filterListings('solar',this)">Solar</button><button class="time-tab" id="filterWind" onclick="filterListings('wind',this)">Wind</button><button class="time-tab" id="filterRenew" onclick="filterListings('renewable',this)">🌿 Renewable</button></div>
+          </div>
+          <button class="btn-primary" style="padding:8px 18px;font-size:13px" onclick="document.getElementById('sellModal').classList.add('open');updateSellTotal()">+ Sell Energy</button>
+        </div>
+        <table>
+          <thead><tr><th>Seller</th><th>Type</th><th>Amount</th><th>Price / kWh</th><th>Total</th><th>Status</th><th style="text-align:right">Action</th></tr></thead>
+          <tbody id="listingsTable"><tr><td colspan="7" style="text-align:center;padding:32px;color:var(--slate3)">Loading marketplace…</td></tr></tbody>
+        </table>
+        <div style="padding:14px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--slate4);display:flex;justify-content:space-between"><span>🔄 Auto-refreshing market data</span><span id="listingCount">0 listings</span></div>
+      </div>
+      <div class="chart-card" style="margin-bottom:24px">
+        <div class="chart-header"><div class="chart-title">Smart Contract Status</div><button class="btn-seed" onclick="toast('Managing contracts coming soon','info')">Manage</button></div>
+        <div id="contractCards" class="grid-3"></div>
+      </div>
+      <div class="table-card">
+        <div class="table-header"><span style="font-size:16px;font-weight:700;color:var(--slate)">Transaction History</span><button class="btn-seed" onclick="exportCSV()">📥 Export CSV</button></div>
+        <table>
+          <thead><tr><th>Time</th><th>Type</th><th>Amount</th><th>Price</th><th>Total</th><th>Status</th><th>Block Hash</th></tr></thead>
+          <tbody id="txHistory"><tr><td colspan="7" style="text-align:center;padding:24px;color:var(--slate3)">No transactions yet</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ORGANIZATION PAGE -->
+<div class="page" id="page-organization">
+  <div style="display:flex">
+    <div class="sidebar">
+      <div class="sidebar-logo">Grid<span>Morph</span></div>
+      <div class="sidebar-section">Main</div>
+      <button class="sidebar-link" onclick="showPage('dashboard',null)"><span class="icon">📊</span>Overview</button>
+      <button class="sidebar-link" onclick="showPage('trading',null)"><span class="icon">⚡</span>Trading</button>
+      <button class="sidebar-link active" onclick="showPage('organization',null)"><span class="icon">🏢</span>Organization</button>
+      <button class="sidebar-link" onclick="showPage('erp',null)"><span class="icon">🔌</span>ERP & SAP</button>
+      <div class="sidebar-bottom">
+        <div class="sidebar-user"><div class="avatar" id="sidebarAvatar3" style="width:28px;height:28px;font-size:11px">U</div><div style="flex:1;overflow:hidden"><div class="sidebar-user-name" id="sidebarName3">User</div></div></div>
+      </div>
+    </div>
+    <div class="main-content" style="flex:1">
+      <div class="page-header">
+        <div><div class="page-title">Organization Management</div><div class="page-sub">Manage your energy organization and team members</div></div>
+        <button class="btn-primary" onclick="toast('Invite members feature coming soon','info')">+ Invite Members</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:24px">
+        <div class="chart-card">
+          <div class="chart-title" style="margin-bottom:20px">Organization Overview</div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)"><span style="color:var(--slate3);font-size:13px">Organization Name</span><span style="font-weight:600;font-size:13px" id="orgName">GridMorph Co.</span></div>
+            <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)"><span style="color:var(--slate3);font-size:13px">Members</span><span style="font-weight:600;font-size:13px">4 active</span></div>
+            <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)"><span style="color:var(--slate3);font-size:13px">Energy Sources</span><span style="font-weight:600;font-size:13px">3 connected</span></div>
+            <div style="display:flex;justify-content:space-between;padding:12px 0"><span style="color:var(--slate3);font-size:13px">Total Capacity</span><span style="font-weight:600;font-size:13px">17.4 kW</span></div>
+          </div>
+        </div>
+        <div class="chart-card"><div class="chart-title" style="margin-bottom:20px">Energy Distribution</div><div style="position:relative;height:180px"><canvas id="orgPieChart" role="img" aria-label="Energy distribution"></canvas></div></div>
+      </div>
+      <div class="chart-card" style="margin-bottom:24px">
+        <div class="chart-header"><div class="chart-title">Team Members</div></div>
+        <div class="org-members-grid" id="orgMembers"></div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-card"><div class="chart-title" style="margin-bottom:20px">Monthly Energy Usage</div><div style="position:relative;height:200px"><canvas id="orgBarChart" role="img" aria-label="Monthly usage"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title" style="margin-bottom:20px">Energy Sources</div><div id="energySources" style="display:flex;flex-direction:column;gap:10px"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ERP PAGE -->
+<div class="page" id="page-erp">
+  <div style="display:flex">
+    <div class="sidebar">
+      <div class="sidebar-logo">Grid<span>Morph</span></div>
+      <div class="sidebar-section">Main</div>
+      <button class="sidebar-link" onclick="showPage('dashboard',null)"><span class="icon">📊</span>Overview</button>
+      <button class="sidebar-link" onclick="showPage('trading',null)"><span class="icon">⚡</span>Trading</button>
+      <button class="sidebar-link" onclick="showPage('organization',null)"><span class="icon">🏢</span>Organization</button>
+      <button class="sidebar-link active" onclick="showPage('erp',null)"><span class="icon">🔌</span>ERP & SAP</button>
+      <div class="sidebar-bottom">
+        <div class="sidebar-user"><div class="avatar" id="sidebarAvatar4" style="width:28px;height:28px;font-size:11px">U</div><div style="flex:1;overflow:hidden"><div class="sidebar-user-name" id="sidebarName4">User</div></div></div>
+      </div>
+    </div>
+    <div class="main-content" style="flex:1">
+      <div class="page-header"><div><div class="page-title">ERP & SAP Integration</div><div class="page-sub">Connect your enterprise systems to the energy grid</div></div></div>
+      <div class="tab-nav"><button class="tab-btn active" onclick="showTab('erp-tab',this)">ERP Dashboard</button><button class="tab-btn" onclick="showTab('sap-tab',this)">SAP Integration</button></div>
+      <div class="tab-content active" id="erp-tab">
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px">
+          <div class="kpi-card"><div class="kpi-icon blue">🔗</div><div><div class="kpi-label">ERP Status</div><div class="kpi-value" style="font-size:16px;color:var(--green)">● Connected</div></div></div>
+          <div class="kpi-card"><div class="kpi-icon teal">📦</div><div><div class="kpi-label">Records Synced</div><div class="kpi-value" id="erpSyncCount">1,248</div></div></div>
+          <div class="kpi-card"><div class="kpi-icon green">⏰</div><div><div class="kpi-label">Last Sync</div><div class="kpi-value" style="font-size:16px" id="erpLastSync">1h ago</div></div></div>
+        </div>
+        <div class="erp-card">
+          <div class="erp-system">
+            <div class="erp-system-info"><div class="erp-logo">SAP</div><div><div class="erp-name">SAP ERP Central Component</div><div class="erp-instance">Instance: PRD · Version 6.0</div></div></div>
+            <button class="btn-primary" id="erpSyncBtn" onclick="syncERP()" style="padding:10px 20px">🔄 Sync with ERP</button>
+          </div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
+          <table class="erp-table" style="width:100%">
+            <tr><td>Connection Status</td><td><span class="badge green">Connected</span></td></tr>
+            <tr><td>Module</td><td>FI-CA / MM / SD</td></tr>
+            <tr><td>Energy Data Scope</td><td>Consumption + Purchase Orders</td></tr>
+            <tr><td>Sync Frequency</td><td>Every 15 minutes</td></tr>
+          </table>
+        </div>
+        <div class="chart-card"><div class="chart-header"><div class="chart-title">Recent Sync Logs</div></div><div id="erpLogs"></div></div>
+      </div>
+      <div class="tab-content" id="sap-tab">
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px">
+          <div class="kpi-card"><div class="kpi-icon blue">🔗</div><div><div class="kpi-label">SAP Status</div><div class="kpi-value" style="font-size:16px;color:var(--green)">● Connected</div></div></div>
+          <div class="kpi-card"><div class="kpi-icon teal">📦</div><div><div class="kpi-label">Records Synced</div><div class="kpi-value" id="sapSyncCount">894</div></div></div>
+          <div class="kpi-card"><div class="kpi-icon green">⏰</div><div><div class="kpi-label">Last Sync</div><div class="kpi-value" style="font-size:16px" id="sapLastSync">2h ago</div></div></div>
+        </div>
+        <div class="erp-card">
+          <div class="erp-system">
+            <div class="erp-system-info"><div class="erp-logo" style="background:linear-gradient(135deg,#0a3d62,#1e88e5)">S/4</div><div><div class="erp-name">SAP S/4HANA</div><div class="erp-instance">Client: 100 · Version 2023</div></div></div>
+            <button class="btn-primary" id="sapSyncBtn" onclick="syncSAP()" style="padding:10px 20px">🔄 Sync with SAP</button>
+          </div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
+          <table class="erp-table" style="width:100%">
+            <tr><td>Connection Status</td><td><span class="badge green">Connected</span></td></tr>
+            <tr><td>Module</td><td>IS-U (Industry-specific)</td></tr>
+            <tr><td>Energy Data Scope</td><td>Meter Readings + Billing</td></tr>
+            <tr><td>Sync Frequency</td><td>Every 15 minutes</td></tr>
+          </table>
+        </div>
+        <div class="chart-card"><div class="chart-header"><div class="chart-title">Recent SAP Sync Logs</div></div><div id="sapLogs"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORE_KEY='gm_store',AUTH_KEY='gm_auth';
+let S=loadStore(),A=loadAuth();
+function uid(){return crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)}
+function now(){return new Date().toISOString()}
+function rnd(min,max,decimals=2){return +((Math.random()*(max-min)+min).toFixed(decimals))}
+function loadStore(){try{const r=localStorage.getItem(STORE_KEY);if(r)return JSON.parse(r)}catch(e){}return{profiles:{},wallets:{},notifications:{},energy_readings:{},energy_sources:{},trade_listings:{},trade_orders:{},smart_contracts:{},pricing_snapshots:{},carbon_credits:{},blockchain_transactions:{},organizations:{},org_members:{},erp_connections:{},erp_logs:{},sap_connections:{},sap_logs:{}}}
+function loadAuth(){try{const r=localStorage.getItem(AUTH_KEY);if(r)return JSON.parse(r)}catch(e){}return{users:{},currentSession:null}}
+function persist(){try{localStorage.setItem(STORE_KEY,JSON.stringify(S));localStorage.setItem(AUTH_KEY,JSON.stringify(A))}catch(e){}}
+function ensureGlobalData(){
+  if(Object.keys(S.pricing_snapshots).length>50)return;
+  const base=0.12,hr=3600000,hrs=24*7;
+  for(let i=hrs;i>=0;i--){const id=uid();S.pricing_snapshots[id]={id,price_per_kwh:rnd(0.09,0.16,4),grid_load_pct:rnd(40,80,0),recorded_at:new Date(Date.now()-i*hr).toISOString()}}
+  const sellers=[{id:'s-alice',name:'Alice Chen',rating:4.9},{id:'s-bob',name:'Bob Martinez',rating:4.7},{id:'s-carol',name:'Carol Singh',rating:4.8},{id:'s-dave',name:'Dave Kim',rating:4.6},{id:'s-emma',name:'Emma Liu',rating:4.5}];
+  const types=['solar','wind','hydro','mixed','grid'];
+  sellers.forEach((sel,i)=>{const t=types[i%types.length],id=uid();S.trade_listings[id]={id,seller_id:sel.id,seller_name:sel.name,seller_rating:sel.rating,energy_type:t,is_renewable:t!=='grid',amount_kwh:rnd(50,300,0),remaining_kwh:rnd(30,200,0),price_per_kwh:rnd(0.09,0.15,4),status:'active',expires_at:new Date(Date.now()+7*24*hr).toISOString(),created_at:new Date(Date.now()-i*5*hr).toISOString(),updated_at:now()}});
+  persist();
+}
+ensureGlobalData();
+function seedUserData(userId){
+  S.wallets[userId]={user_id:userId,kwh_balance:rnd(150,350,0),usd_balance:rnd(150,350,2),created_at:now(),updated_at:now()};
+  const src=[{name:'Rooftop Solar',type:'solar',cap:5.4,renew:true},{name:'Wind Turbine',type:'wind',cap:2.0,renew:true},{name:'Grid Connection',type:'grid',cap:10,renew:false}];
+  const srcIds=[];
+  src.forEach(s=>{const id=uid();srcIds.push(id);S.energy_sources[id]={id,user_id:userId,name:s.name,source_type:s.type,capacity_kw:s.cap,is_renewable:s.renew,status:'active',created_at:now(),updated_at:now()}});
+  for(let h=24;h>=0;h--){const id=uid();S.energy_readings[id]={id,user_id:userId,source_id:srcIds[h%srcIds.length],recorded_at:new Date(Date.now()-h*3600000).toISOString(),consumed_kwh:rnd(0.8,3.5),produced_kwh:rnd(0.3,2.0),created_at:now()}}
+  [{name:'Auto-Buy Solar',type:'auto_buy',desc:'Buy solar when price < $0.10/kWh',status:'active',thresh:0.10,kwh:20,bonus:null},{name:'Sell Wind Surplus',type:'auto_sell',desc:'Sell wind surplus at peak price',status:'standby',thresh:0.14,kwh:15,bonus:5},{name:'Grid Backup Rule',type:'grid_support',desc:'Grid support during peak load hours',status:'active',thresh:null,kwh:30,bonus:10}].forEach(c=>{const id=uid();S.smart_contracts[id]={id,user_id:userId,name:c.name,contract_type:c.type,description:c.desc,status:c.status,threshold_price:c.thresh,amount_kwh:c.kwh,bonus_pct:c.bonus,created_at:now(),updated_at:now()}});
+  [{side:'buy',kwh:25,price:0.11,status:'completed'},{side:'sell',kwh:15,price:0.13,status:'completed'},{side:'buy',kwh:10,price:0.12,status:'active'}].forEach((o,i)=>{const id=uid();S.trade_orders[id]={id,listing_id:uid(),buyer_id:o.side==='buy'?userId:'s-alice',seller_id:o.side==='sell'?userId:'s-bob',amount_kwh:o.kwh,price_per_kwh:o.price,total_usd:+(o.kwh*o.price).toFixed(2),side:o.side,status:o.status,blockchain_hash:'0x'+Array.from({length:64},()=>Math.floor(Math.random()*16).toString(16)).join(''),created_at:new Date(Date.now()-(i+1)*2*3600000).toISOString(),updated_at:now()}});
+  [{title:'Welcome to GridMorph!',msg:'Your account is ready. Explore the dashboard.',type:'info',read:false},{title:'Energy Readings Ingested',msg:'24 hourly readings from your smart meters are ready.',type:'info',read:true},{title:'Smart Contract Activated',msg:'Auto-Buy Solar is now active and monitoring prices.',type:'contract',read:false}].forEach((n,i)=>{const id=uid();S.notifications[id]={id,user_id:userId,title:n.title,message:n.msg,notification_type:n.type,is_read:n.read,created_at:new Date(Date.now()-i*10*60000).toISOString()}});
+  const ccId=uid();S.carbon_credits[ccId]={id:ccId,user_id:userId,order_id:null,amount_kg:rnd(18,60),created_at:now()};
+  const erpId=uid();S.erp_connections[erpId]={id:erpId,user_id:userId,system_name:'SAP ERP Central Component',status:'connected',last_synced_at:new Date(Date.now()-3600000).toISOString(),created_at:now(),updated_at:now()};
+  const sapId=uid();S.sap_connections[sapId]={id:sapId,user_id:userId,system_name:'SAP S/4HANA',status:'connected',last_synced_at:new Date(Date.now()-7200000).toISOString(),created_at:now(),updated_at:now()};
+  for(let i=0;i<5;i++){const lid=uid(),slid=uid();S.erp_logs[lid]={id:lid,connection_id:erpId,user_id:userId,status:'success',records_synced:rnd(40,130,0),message:`Sync #${i+1}: Energy readings imported from SAP FI-CA`,created_at:new Date(Date.now()-i*3600000).toISOString()};S.sap_logs[slid]={id:slid,connection_id:sapId,user_id:userId,status:i===2?'warning':'success',records_synced:rnd(20,90,0),message:`SAP S/4HANA sync: ${i===2?'Partial — 2 records skipped':'Meter readings processed'}`,created_at:new Date(Date.now()-i*3600000).toISOString()}}
+  persist();
+}
+function authSignUp(email,password,name){const existing=Object.values(A.users).find(u=>u.email===email);if(existing)return{error:'Email already registered'};const id=uid(),created=now();A.users[id]={id,email,password,created_at:created};S.profiles[id]={id,full_name:name||email.split('@')[0],avatar_url:null,notifications_enabled:true,created_at:created,updated_at:created};S.wallets[id]={user_id:id,kwh_balance:0,usd_balance:0,created_at:created,updated_at:created};persist();return{error:null,user:{id,email,created_at:created}}}
+function authSignIn(email,password){const user=Object.values(A.users).find(u=>u.email===email);if(!user||user.password!==password)return{error:'Invalid credentials'};const session={user:{id:user.id,email:user.email,created_at:user.created_at},access_token:uid()};A.currentSession=session;persist();return{error:null,session}}
+function authSignOut(){A.currentSession=null;persist()}
+function getSession(){return A.currentSession}
+(function ensureDemo(){const demo=Object.values(A.users).find(u=>u.email==='demo@gridmorph.io');if(!demo){authSignUp('demo@gridmorph.io','demo1234','Aditya Singh');const u=Object.values(A.users).find(u=>u.email==='demo@gridmorph.io');if(u)seedUserData(u.id)}})();
+let currentUser=null,currentPage='home',energyChart=null,marketChart=null,orgPieChart=null,orgBarChart=null,currentListings=[],selectedListing=null,listingFilter='all';
+function showPage(page,navEl){document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));if(navEl)navEl.classList.add('active');document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=document.getElementById('page-'+page);if(target)target.classList.add('active');currentPage=page;window.scrollTo(0,0);setTimeout(()=>initPage(page),50)}
+function requireAuth(page,navEl){if(!currentUser){showPage('login',null);return}showPage(page,navEl)}
+function initPage(page){if(page==='dashboard'&&currentUser)initDashboard();if(page==='trading'&&currentUser)initTrading();if(page==='organization'&&currentUser)initOrganization();if(page==='erp'&&currentUser)initERP()}
+function doLogin(){const email=document.getElementById('loginEmail').value.trim(),pass=document.getElementById('loginPassword').value,err=document.getElementById('loginError');err.style.display='none';if(!email||!pass){err.style.display='block';err.textContent='Please fill in all fields';return}const{error,session}=authSignIn(email,pass);if(error||!session){err.style.display='block';err.textContent=error||'Login failed';return}currentUser=session.user;onLogin()}
+function doRegister(){const name=document.getElementById('regName').value.trim(),email=document.getElementById('regEmail').value.trim(),pass=document.getElementById('regPassword').value,err=document.getElementById('registerError');err.style.display='none';if(!email||!pass||!name){err.style.display='block';err.textContent='Please fill in all fields';return}if(pass.length<6){err.style.display='block';err.textContent='Password must be at least 6 characters';return}const{error}=authSignUp(email,pass,name);if(error){err.style.display='block';err.textContent=error;return}const{error:e2,session}=authSignIn(email,pass);if(e2||!session){err.style.display='block';err.textContent='Registration succeeded, please log in';return}currentUser=session.user;if(!S.wallets[currentUser.id]||S.wallets[currentUser.id].kwh_balance===0)seedUserData(currentUser.id);onLogin()}
+function logout(){authSignOut();currentUser=null;onLogout()}
+function onLogin(){const profile=S.profiles[currentUser.id];const initials=profile?.full_name?profile.full_name.split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase():'U';const name=profile?.full_name||currentUser.email;document.getElementById('navActions').style.display='none';document.getElementById('navUserArea').style.display='flex';document.getElementById('navAvatar').textContent=initials;document.getElementById('navUserName').textContent=name.split(' ')[0];['navDashboard','navTrading','navOrg','navERP'].forEach(id=>document.getElementById(id).style.display='');['sidebarAvatar','sidebarAvatar2','sidebarAvatar3','sidebarAvatar4'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=initials});['sidebarName','sidebarName2','sidebarName3','sidebarName4'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=name});['sidebarEmail','sidebarEmail2'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=currentUser.email});toast('Welcome back, '+name.split(' ')[0]+'!','success');showPage('dashboard',document.getElementById('navDashboard'))}
+function onLogout(){document.getElementById('navActions').style.display='flex';document.getElementById('navUserArea').style.display='none';['navDashboard','navTrading','navOrg','navERP'].forEach(id=>document.getElementById(id).style.display='none');toast('Signed out successfully','info');showPage('home',null)}
+function initDashboard(){if(!currentUser)return;const uid=currentUser.id;if(!S.wallets[uid]||S.wallets[uid].kwh_balance===0)seedUserData(uid);const wallet=S.wallets[uid]||{kwh_balance:0,usd_balance:0};const readings=Object.values(S.energy_readings).filter(r=>r.user_id===uid);const orders=Object.values(S.trade_orders).filter(o=>o.buyer_id===uid||o.seller_id===uid).sort((a,b)=>b.created_at.localeCompare(a.created_at));const contracts=Object.values(S.smart_contracts).filter(c=>c.user_id===uid);const credits=Object.values(S.carbon_credits).filter(c=>c.user_id===uid);const daily=readings.slice(-24);const usage=daily.reduce((s,r)=>s+Number(r.consumed_kwh),0);const produced=daily.reduce((s,r)=>s+Number(r.produced_kwh),0);const peak=daily.filter(r=>Number(r.consumed_kwh)>2).length;const eff=usage>0?Math.min(100,Math.round(produced/usage*100)):72;const co2=credits.reduce((s,c)=>s+Number(c.amount_kg),0);document.getElementById('kpiUsage').textContent=usage.toFixed(1)+' kWh';document.getElementById('kpiPeak').textContent=peak+' hrs';document.getElementById('kpiEff').textContent=eff+'%';document.getElementById('kpiEffBar').style.width=eff+'%';document.getElementById('kpiCarbon').textContent=co2.toFixed(1)+' kg';document.getElementById('dashWalletKwh').textContent=Number(wallet.kwh_balance).toFixed(0)+' kWh';renderEnergyChart(readings);renderActivityCards(orders,contracts);const unread=Object.values(S.notifications).filter(n=>n.user_id===uid&&!n.is_read).length;document.getElementById('notifDot').style.display=unread>0?'block':'none'}
+function renderEnergyChart(readings){const buckets={};for(let h=0;h<24;h++)buckets[String(h).padStart(2,'0')]={hour:String(h).padStart(2,'0'),consumed:0,produced:0};readings.forEach(r=>{const h=String(new Date(r.recorded_at).getHours()).padStart(2,'0');if(buckets[h]){buckets[h].consumed+=(+r.consumed_kwh||0);buckets[h].produced+=(+r.produced_kwh||0)}});const pts=Object.values(buckets);const ctx=document.getElementById('energyChart').getContext('2d');if(energyChart)energyChart.destroy();energyChart=new Chart(ctx,{type:'bar',data:{labels:pts.map(p=>p.hour+':00'),datasets:[{label:'Consumed',data:pts.map(p=>+p.consumed.toFixed(2)),backgroundColor:'rgba(14,165,233,0.7)',borderRadius:3},{label:'Produced',data:pts.map(p=>+p.produced.toFixed(2)),backgroundColor:'rgba(20,184,166,0.7)',borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:10},maxTicksLimit:8}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:10}}}}}})}
+function renderActivityCards(orders,contracts){const container=document.getElementById('activityCards');if(!container)return;const items=[...orders.slice(0,2).map(o=>({id:o.id,title:o.side==='buy'?'Energy Purchase':'Energy Sale',status:o.status,amount:o.amount_kwh+' kWh',value:'$'+Number(o.total_usd).toFixed(2),ago:relTime(o.created_at),kind:'order'})),...contracts.slice(0,1).map(c=>({id:c.id,title:c.name,status:c.status,amount:c.amount_kwh?c.amount_kwh+' kWh':'—',value:c.threshold_price?'$'+Number(c.threshold_price).toFixed(2):'—',ago:relTime(c.created_at),kind:'contract'}))].slice(0,3);if(items.length===0){container.innerHTML='<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">📜</div><div style="font-size:15px">No activity yet</div><div style="font-size:13px;margin-top:6px;opacity:.7">Click Seed Demo Data to populate</div></div>';return}container.innerHTML=items.map(item=>`<div class="contract-card"><div class="contract-header"><span class="badge ${statusColor(item.status)}">${ucFirst(item.status)}</span><span style="font-size:11px;color:var(--slate4)">${item.ago}</span></div><div class="contract-name">${item.title}</div><div class="contract-desc">${item.kind==='order'?'Trade order':'Smart contract'} · ${item.id.slice(0,8)}</div><div class="contract-meta"><span>Amount: <strong>${item.amount}</strong></span><span>Value: <strong>${item.value}</strong></span></div></div>`).join('')}
+function setTimeRange(idx,btn){document.querySelectorAll('.time-tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');if(!currentUser)return;const hrs=[24,24*7,24*30];const since=new Date(Date.now()-hrs[idx]*3600000).toISOString();const readings=Object.values(S.energy_readings).filter(r=>r.user_id===currentUser.id&&r.recorded_at>=since);renderEnergyChart(readings);document.getElementById('chartSummary').textContent='Consumption vs Production — '+['last 24 hours','last 7 days','last 30 days'][idx]}
+function seedData(){if(!currentUser){toast('Please log in first','error');return}const uid=currentUser.id;Object.keys(S.energy_readings).forEach(k=>{if(S.energy_readings[k].user_id===uid)delete S.energy_readings[k]});Object.keys(S.trade_orders).forEach(k=>{if(S.trade_orders[k].buyer_id===uid||S.trade_orders[k].seller_id===uid)delete S.trade_orders[k]});Object.keys(S.smart_contracts).forEach(k=>{if(S.smart_contracts[k].user_id===uid)delete S.smart_contracts[k]});Object.keys(S.carbon_credits).forEach(k=>{if(S.carbon_credits[k].user_id===uid)delete S.carbon_credits[k]});Object.keys(S.notifications).forEach(k=>{if(S.notifications[k].user_id===uid)delete S.notifications[k]});seedUserData(uid);toast('Demo data seeded! Dashboard refreshed.','success');initDashboard()}
+function toggleNotifs(){document.getElementById('notifPanel').classList.toggle('open');if(currentUser)renderNotifs()}
+function renderNotifs(){if(!currentUser)return;const notifs=Object.values(S.notifications).filter(n=>n.user_id===currentUser.id).sort((a,b)=>b.created_at.localeCompare(a.created_at));const list=document.getElementById('notifList');if(!list)return;if(notifs.length===0){list.innerHTML='<div style="padding:24px;text-align:center;font-size:13px;color:var(--slate3)">No notifications</div>';return}list.innerHTML=notifs.map(n=>`<div class="notif-item ${n.is_read?'':'unread'}" onclick="markRead('${n.id}')"><div class="notif-title">${n.title}</div><div class="notif-msg">${n.message}</div><div class="notif-time">${relTime(n.created_at)}</div></div>`).join('')}
+function markRead(id){if(S.notifications[id])S.notifications[id].is_read=true;persist();renderNotifs();const unread=currentUser?Object.values(S.notifications).filter(n=>n.user_id===currentUser.id&&!n.is_read).length:0;document.getElementById('notifDot').style.display=unread>0?'block':'none'}
+function markAllRead(){if(!currentUser)return;Object.values(S.notifications).filter(n=>n.user_id===currentUser.id).forEach(n=>n.is_read=true);persist();renderNotifs();document.getElementById('notifDot').style.display='none';toast('All notifications marked as read','success')}
+function initTrading(){if(!currentUser)return;const uid=currentUser.id;const wallet=S.wallets[uid]||{kwh_balance:0,usd_balance:0};document.getElementById('tradeWalletUsd').textContent='$'+Number(wallet.usd_balance).toFixed(2);document.getElementById('tradeKwh').textContent=Number(wallet.kwh_balance).toFixed(0)+' kWh';const orders=Object.values(S.trade_orders).filter(o=>o.buyer_id===uid||o.seller_id===uid);document.getElementById('tradeActive').textContent=orders.filter(o=>['pending','active'].includes(o.status)).length;document.getElementById('tradeTxCount').textContent=orders.length;const snaps=Object.values(S.pricing_snapshots).sort((a,b)=>b.recorded_at.localeCompare(a.recorded_at));const latest=snaps[0];const dayAgo=snaps.find(s=>new Date(s.recorded_at).getTime()<Date.now()-23*3600000);const rate=latest?+latest.price_per_kwh:0.12;const change=latest&&dayAgo?+((rate-dayAgo.price_per_kwh)/dayAgo.price_per_kwh*100).toFixed(1):0;document.getElementById('mktRate').textContent='$'+rate.toFixed(4)+'/kWh';const chEl=document.getElementById('mktChange');chEl.textContent=(change>=0?'▲ +':'▼ ')+change.toFixed(1)+'%';chEl.style.color=change>=0?'rgba(255,255,255,.9)':'rgba(255,100,100,.9)';renderMarketChart(snaps);currentListings=Object.values(S.trade_listings).filter(l=>l.status==='active'&&Number(l.remaining_kwh)>0).sort((a,b)=>b.created_at.localeCompare(a.created_at));filterListings(listingFilter,null);renderContractCards();renderTxHistory()}
+function renderMarketChart(snaps){const pts=snaps.slice(-7*24).filter((_,i)=>i%6===0).slice(-28);const ctx=document.getElementById('marketChart').getContext('2d');if(marketChart)marketChart.destroy();marketChart=new Chart(ctx,{type:'line',data:{labels:pts.map(s=>new Date(s.recorded_at).toLocaleDateString('en-US',{month:'short',day:'numeric'})),datasets:[{data:pts.map(s=>+Number(s.price_per_kwh).toFixed(4)),borderColor:'#0EA5E9',backgroundColor:'rgba(14,165,233,0.1)',borderWidth:2,fill:true,tension:0.4,pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:10},maxTicksLimit:7}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:10},callback:v=>'$'+v.toFixed(3)}}}}})}
+function filterListings(type,btn){listingFilter=type;if(btn){document.querySelectorAll('#filterAll,#filterSolar,#filterWind,#filterRenew').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}const uid=currentUser?.id;let filtered=currentListings.filter(l=>l.seller_id!==uid);if(type==='solar')filtered=filtered.filter(l=>l.energy_type==='solar');if(type==='wind')filtered=filtered.filter(l=>l.energy_type==='wind');if(type==='renewable')filtered=filtered.filter(l=>l.is_renewable);renderListings(filtered)}
+function renderListings(list){const tbody=document.getElementById('listingsTable');document.getElementById('listingCount').textContent=list.length+' listings';if(list.length===0){tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--slate3)">No listings match your filter</td></tr>';return}tbody.innerHTML=list.map(l=>`<tr><td><strong style="font-size:13px">${l.seller_name}</strong><br><span style="font-size:11px;color:var(--slate4)">⭐ ${l.seller_rating}</span></td><td><span class="badge ${typeColor(l.energy_type)}">${l.energy_type}</span>${l.is_renewable?'<span class="badge green" style="margin-left:4px;font-size:9px">🌿</span>':''}</td><td><strong>${Number(l.remaining_kwh).toFixed(0)}</strong> kWh</td><td><strong>$${Number(l.price_per_kwh).toFixed(4)}</strong></td><td>$${(Number(l.remaining_kwh)*Number(l.price_per_kwh)).toFixed(2)}</td><td><span class="badge green">Active</span></td><td style="text-align:right"><button class="btn-primary" style="padding:6px 16px;font-size:12px" onclick="openBuyModal('${l.id}')">Buy Now</button></td></tr>`).join('')}
+function renderContractCards(){if(!currentUser)return;const contracts=Object.values(S.smart_contracts).filter(c=>c.user_id===currentUser.id).slice(0,3);const container=document.getElementById('contractCards');if(!container)return;if(contracts.length===0){container.innerHTML='<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">📜</div><div style="font-size:15px">No smart contracts yet</div></div>';return}container.innerHTML=contracts.map(c=>`<div class="contract-card"><div class="contract-header"><span class="badge ${statusColor(c.status)}">${ucFirst(c.status)}</span><button style="font-size:11px;color:var(--blue);background:none;border:none;cursor:pointer" onclick="toggleContract('${c.id}','${c.status}')">Toggle</button></div><div class="contract-name">${c.name}</div><div class="contract-desc">${c.description||'—'}</div><div class="contract-meta">${c.threshold_price?`<span>Price: <strong>$${Number(c.threshold_price).toFixed(2)}/kWh</strong></span>`:'<span></span>'}${c.bonus_pct?`<span>Bonus: <strong>+${c.bonus_pct}%</strong></span>`:'<span></span>'}</div></div>`).join('')}
+function toggleContract(id,currentStatus){if(S.smart_contracts[id]){S.smart_contracts[id].status=currentStatus==='active'?'standby':'active';S.smart_contracts[id].updated_at=now();persist();renderContractCards();toast('Contract status updated','success')}}
+function renderTxHistory(){if(!currentUser)return;const orders=Object.values(S.trade_orders).filter(o=>o.buyer_id===currentUser.id||o.seller_id===currentUser.id).sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,20);const tbody=document.getElementById('txHistory');if(orders.length===0){tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--slate3)">No transactions yet</td></tr>';return}tbody.innerHTML=orders.map(o=>`<tr><td style="font-size:12px">${new Date(o.created_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td><span class="badge ${o.side==='buy'?'blue':'teal'}">${ucFirst(o.side)}</span></td><td>${o.amount_kwh} kWh</td><td>$${Number(o.price_per_kwh).toFixed(4)}</td><td style="font-weight:700">$${Number(o.total_usd).toFixed(2)}</td><td><span class="badge ${statusColor(o.status)}">${ucFirst(o.status)}</span></td><td><span class="hash">${o.blockchain_hash?o.blockchain_hash.slice(0,12)+'…':'pending'}</span></td></tr>`).join('')}
+function exportCSV(){if(!currentUser)return;const orders=Object.values(S.trade_orders).filter(o=>o.buyer_id===currentUser.id||o.seller_id===currentUser.id);const csv='data:text/csv;charset=utf-8,'+encodeURIComponent(['Time,Type,Amount(kWh),Price,Total(USD),Status,Hash',...orders.map(o=>[new Date(o.created_at).toISOString(),o.side,o.amount_kwh,o.price_per_kwh,o.total_usd,o.status,o.blockchain_hash||''].join(','))].join('\n'));const a=document.createElement('a');a.href=csv;a.download='gridmorph_transactions.csv';a.click();toast('CSV exported successfully','success')}
+function openBuyModal(listingId){const l=S.trade_listings[listingId];if(!l)return;selectedListing=l;const total=(Number(l.remaining_kwh)*Number(l.price_per_kwh)).toFixed(2);const wallet=S.wallets[currentUser.id];document.getElementById('buyDetails').innerHTML=`<div class="detail-row"><span class="detail-label">Seller</span><span class="detail-value">${l.seller_name}</span></div><div class="detail-row"><span class="detail-label">Energy Type</span><span class="detail-value">${l.energy_type} ${l.is_renewable?'🌿':''}</span></div><div class="detail-row"><span class="detail-label">Amount</span><span class="detail-value">${Number(l.remaining_kwh).toFixed(0)} kWh</span></div><div class="detail-row"><span class="detail-label">Price per kWh</span><span class="detail-value">$${Number(l.price_per_kwh).toFixed(4)}</span></div><div class="detail-row detail-total"><span class="detail-label">Total Cost</span><span class="detail-value">$${total}</span></div><div style="margin-top:10px;font-size:12px;color:${Number(wallet?.usd_balance||0)<Number(total)?'var(--red)':'var(--green)'}">Wallet: $${Number(wallet?.usd_balance||0).toFixed(2)} ${Number(wallet?.usd_balance||0)<Number(total)?'— Insufficient!':'✓ OK'}</div>`;document.getElementById('buyModal').classList.add('open')}
+function closeBuyModal(){document.getElementById('buyModal').classList.remove('open');selectedListing=null}
+function confirmBuy(){if(!selectedListing||!currentUser){closeBuyModal();return}const l=selectedListing,uid=currentUser.id,wallet=S.wallets[uid],total=+(Number(l.remaining_kwh)*Number(l.price_per_kwh)).toFixed(2);if(!wallet||Number(wallet.usd_balance)<total){toast('Insufficient balance! Use Seed Demo Data to add funds.','error');return}S.wallets[uid].usd_balance=+(Number(wallet.usd_balance)-total).toFixed(2);S.wallets[uid].kwh_balance=+(Number(wallet.kwh_balance)+Number(l.remaining_kwh)).toFixed(2);S.wallets[uid].updated_at=now();const prevKwh=l.remaining_kwh;l.remaining_kwh=0;l.status='sold';l.updated_at=now();const oid=uid();S.trade_orders[oid]={id:oid,listing_id:l.id,buyer_id:uid,seller_id:l.seller_id,amount_kwh:prevKwh,price_per_kwh:Number(l.price_per_kwh),total_usd:total,side:'buy',status:'completed',blockchain_hash:'0x'+Array.from({length:64},()=>Math.floor(Math.random()*16).toString(16)).join(''),created_at:now(),updated_at:now()};if(l.is_renewable){const ccid=uid();S.carbon_credits[ccid]={id:ccid,user_id:uid,order_id:oid,amount_kg:+(prevKwh*0.4).toFixed(2),created_at:now()}}const nid=uid();S.notifications[nid]={id:nid,user_id:uid,title:'Energy Purchased',message:`Bought ${prevKwh} kWh from ${l.seller_name} for $${total}`,notification_type:'trade',is_read:false,created_at:now()};persist();closeBuyModal();toast('Purchase successful! Check your wallet.','success');currentListings=Object.values(S.trade_listings).filter(lx=>lx.status==='active'&&Number(lx.remaining_kwh)>0);filterListings(listingFilter,null);document.getElementById('tradeWalletUsd').textContent='$'+Number(S.wallets[uid].usd_balance).toFixed(2);document.getElementById('tradeKwh').textContent=Number(S.wallets[uid].kwh_balance).toFixed(0)+' kWh';renderTxHistory()}
+function updateSellTotal(){const amt=+document.getElementById('sellAmount').value||0,price=+document.getElementById('sellPrice').value||0;document.getElementById('sellTotal').textContent='$'+(amt*price).toFixed(2)}
+document.getElementById('sellAmount').addEventListener('input',updateSellTotal);
+document.getElementById('sellPrice').addEventListener('input',updateSellTotal);
+function submitSell(){if(!currentUser)return;const amt=+document.getElementById('sellAmount').value,price=+document.getElementById('sellPrice').value,type=document.getElementById('sellType').value,renew=document.getElementById('sellRenewable').value==='yes';if(amt<1||price<0.01){toast('Invalid amount or price','error');return}const profile=S.profiles[currentUser.id],name=profile?.full_name||currentUser.email.split('@')[0],lid=uid();S.trade_listings[lid]={id:lid,seller_id:currentUser.id,seller_name:name,seller_rating:4.7,energy_type:type,is_renewable:renew,amount_kwh:amt,remaining_kwh:amt,price_per_kwh:price,status:'active',expires_at:new Date(Date.now()+7*24*3600000).toISOString(),created_at:now(),updated_at:now()};persist();document.getElementById('sellModal').classList.remove('open');toast('Listing created! '+amt+' kWh at $'+price+'/kWh','success');currentListings=Object.values(S.trade_listings).filter(l=>l.status==='active'&&Number(l.remaining_kwh)>0);filterListings(listingFilter,null)}
+function initOrganization(){const profile=S.profiles[currentUser?.id],name=profile?.full_name||'Your Name';document.getElementById('orgName').textContent=name.split(' ')[0]+' Energy Co.';const members=[{name:profile?.full_name||'You',role:'Owner',initials:(profile?.full_name||'U').split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase()},{name:'Priya Nair',role:'Energy Manager',initials:'PN'},{name:'Raj Patel',role:'Grid Analyst',initials:'RP'},{name:'Zara Khan',role:'Smart Contract Dev',initials:'ZK'}];document.getElementById('orgMembers').innerHTML=members.map(m=>`<div class="member-card"><div class="member-avatar">${m.initials}</div><div class="member-name">${m.name}</div><div style="margin-top:4px"><span class="badge ${m.role==='Owner'?'blue':'slate'}">${m.role}</span></div></div>`).join('');const ctx1=document.getElementById('orgPieChart').getContext('2d');if(orgPieChart)orgPieChart.destroy();orgPieChart=new Chart(ctx1,{type:'doughnut',data:{labels:['Solar','Wind','Grid'],datasets:[{data:[44,26,30],backgroundColor:['#0EA5E9','#14B8A6','#94A3B8'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11},padding:16}}}}});const ctx2=document.getElementById('orgBarChart').getContext('2d');if(orgBarChart)orgBarChart.destroy();orgBarChart=new Chart(ctx2,{type:'bar',data:{labels:['Jan','Feb','Mar','Apr','May','Jun'],datasets:[{label:'Consumed',data:[320,290,380,350,410,440],backgroundColor:'rgba(14,165,233,0.7)',borderRadius:4},{label:'Produced',data:[180,210,270,310,380,420],backgroundColor:'rgba(20,184,166,0.7)',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:10}}}},scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:10}}}}}});document.getElementById('energySources').innerHTML=[{name:'Rooftop Solar Array',type:'solar',cap:5.4,status:'active',pct:78},{name:'Wind Turbine',type:'wind',cap:2.0,status:'active',pct:62},{name:'Grid Connection',type:'grid',cap:10.0,status:'standby',pct:0}].map(s=>`<div style="background:var(--bg);border-radius:10px;padding:14px"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="font-size:13px;font-weight:600;color:var(--slate)">${s.name}</span><span class="badge ${s.status==='active'?'green':'slate'}">${s.status}</span></div><div style="font-size:12px;color:var(--slate3);margin-bottom:6px">${s.cap} kW capacity</div><div class="progress-bar"><div class="progress-fill" style="width:${s.pct}%;background:${s.type==='grid'?'#94A3B8':s.type==='wind'?'var(--teal)':'var(--blue)'}"></div></div><div style="font-size:11px;color:var(--slate4);margin-top:4px">${s.pct}% utilization</div></div>`).join('')}
+function initERP(){if(!currentUser)return;renderERPLogs();renderSAPLogs()}
+function renderERPLogs(){if(!currentUser)return;const logs=Object.values(S.erp_logs).filter(l=>l.user_id===currentUser.id).sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,5);const c=document.getElementById('erpLogs');if(!c)return;if(logs.length===0){c.innerHTML='<div style="padding:20px;text-align:center;color:var(--slate3);font-size:13px">No sync logs yet</div>';return}c.innerHTML=logs.map(l=>`<div class="sync-log"><div class="sync-log-dot" style="background:${l.status==='success'?'var(--green)':'var(--amber)'}"></div><div style="flex:1"><strong style="font-size:12px">${l.message}</strong><div style="font-size:11px;color:var(--slate3);margin-top:2px">${l.records_synced} records · ${relTime(l.created_at)}</div></div><span class="badge ${l.status==='success'?'green':'amber'}">${l.status}</span></div>`).join('')}
+function renderSAPLogs(){if(!currentUser)return;const logs=Object.values(S.sap_logs).filter(l=>l.user_id===currentUser.id).sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,5);const c=document.getElementById('sapLogs');if(!c)return;if(logs.length===0){c.innerHTML='<div style="padding:20px;text-align:center;color:var(--slate3);font-size:13px">No sync logs yet</div>';return}c.innerHTML=logs.map(l=>`<div class="sync-log"><div class="sync-log-dot" style="background:${l.status==='success'?'var(--green)':'var(--amber)'}"></div><div style="flex:1"><strong style="font-size:12px">${l.message}</strong><div style="font-size:11px;color:var(--slate3);margin-top:2px">${l.records_synced} records · ${relTime(l.created_at)}</div></div><span class="badge ${l.status==='success'?'green':'amber'}">${l.status}</span></div>`).join('')}
+function syncERP(){if(!currentUser)return;const btn=document.getElementById('erpSyncBtn');btn.textContent='⏳ Syncing…';btn.disabled=true;setTimeout(()=>{const records=Math.floor(50+Math.random()*100),lid=uid();S.erp_logs[lid]={id:lid,connection_id:'erp-1',user_id:currentUser.id,status:'success',records_synced:records,message:`Sync completed: ${records} energy records imported from SAP FI-CA`,created_at:now()};persist();renderERPLogs();document.getElementById('erpSyncCount').textContent=(1248+records).toLocaleString();document.getElementById('erpLastSync').textContent='just now';btn.textContent='🔄 Sync with ERP';btn.disabled=false;toast('ERP sync completed! '+records+' records imported.','success')},1800)}
+function syncSAP(){if(!currentUser)return;const btn=document.getElementById('sapSyncBtn');btn.textContent='⏳ Syncing…';btn.disabled=true;setTimeout(()=>{const records=Math.floor(30+Math.random()*80),lid=uid();S.sap_logs[lid]={id:lid,connection_id:'sap-1',user_id:currentUser.id,status:'success',records_synced:records,message:`SAP S/4HANA sync: ${records} meter readings processed`,created_at:now()};persist();renderSAPLogs();document.getElementById('sapSyncCount').textContent=(894+records).toLocaleString();document.getElementById('sapLastSync').textContent='just now';btn.textContent='🔄 Sync with SAP';btn.disabled=false;toast('SAP sync completed! '+records+' records processed.','success')},2000)}
+function showTab(tabId,btn){document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById(tabId).classList.add('active');btn.classList.add('active')}
+function toast(msg,type='info',title=''){const c=document.getElementById('toastContainer'),t=document.createElement('div');t.className='toast '+type;const titles={success:'Success',error:'Error',info:'Notice'};t.innerHTML=`<div class="toast-icon"></div><div><div class="toast-title">${title||titles[type]}</div><div class="toast-msg">${msg}</div></div>`;c.appendChild(t);requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('show')));setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.remove(),300)},3500)}
+const heroWords=['Decentralized','Sustainable','Intelligent','Automated'];let heroIdx=0;setInterval(()=>{heroIdx=(heroIdx+1)%heroWords.length;const el=document.getElementById('heroWord');if(el)el.textContent=heroWords[heroIdx]},3000);
+(function(){const c=document.getElementById('heroBars');if(!c)return;const h=[35,60,40,70,55,80,65,90,75,100,85,60];c.innerHTML=h.map(v=>`<div style="flex:1;height:${v}%;background:var(--blue);opacity:.7;border-radius:3px 3px 0 0;transition:height .4s"></div>`).join('');setInterval(()=>c.querySelectorAll('div').forEach(d=>{d.style.height=rnd(20,100,0)+'%'}),1800)})();
+window.addEventListener('scroll',()=>document.getElementById('navbar').classList.toggle('scrolled',window.scrollY>20));
+document.addEventListener('click',e=>{const np=document.getElementById('notifPanel');if(np&&!e.target.closest('#notifPanel')&&!e.target.closest('button[onclick="toggleNotifs()"]'))np.classList.remove('open')});
+function relTime(iso){const ms=Date.now()-new Date(iso).getTime(),m=Math.max(1,Math.floor(ms/60000));if(m<60)return m+'m ago';const h=Math.floor(m/60);if(h<24)return h+'h ago';return Math.floor(h/24)+'d ago'}
+function ucFirst(s){return s?s[0].toUpperCase()+s.slice(1):s}
+function statusColor(s){const m={active:'green',completed:'teal',standby:'amber',pending:'amber',cancelled:'red',inactive:'slate',paused:'slate'};return m[s]||'slate'}
+function typeColor(t){const m={solar:'blue',wind:'teal',hydro:'blue',mixed:'amber',grid:'slate'};return m[t]||'slate'}
+(function restoreSession(){const s=getSession();if(s){currentUser=s.user;onLogin()}})();
+</script>
+</body>
+</html>
